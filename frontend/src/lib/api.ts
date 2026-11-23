@@ -1,6 +1,7 @@
 import axios, { isAxiosError } from 'axios'
 
 import { getServer, getToken } from '@/lib/nativeSession'
+import { cacheKey, getCached, isCacheable, offlineSince, putCached } from '@/lib/offlineCache'
 import { isNative } from '@/lib/platform'
 
 /**
@@ -35,10 +36,51 @@ if (isNative) {
     if (!server) return Promise.reject(new Error(NO_SERVER))
 
     config.baseURL = `${server}/api/app`
+    // Sin respuesta en 20 s se considera sin conexión (evita quedarse esperando con señal mala).
+    config.timeout ??= 20000
     const token = getToken()
     if (token) config.headers.set('Authorization', `Bearer ${token}`)
     return config
   })
+
+  // Lectura sin conexión: cada GET exitoso se guarda; si después no hay red, se muestra lo guardado.
+  // Las escrituras nunca se guardan ni se reenvían solas (ver offlineCache.ts).
+  api.interceptors.response.use(
+    (response) => {
+      offlineSince.value = null
+      const url = String(response.config.url ?? '')
+      if (response.config.method === 'get' && response.status === 200 && response.config.responseType !== 'blob' && isCacheable(url)) {
+        void putCached(cacheKey(url, response.config.params), response.data)
+      }
+      return response
+    },
+    async (error) => {
+      const config = error?.config
+      const noResponse = isAxiosError(error) && !error.response
+      const url = String(config?.url ?? '')
+
+      if (noResponse && !prefetching && config?.method === 'get' && config.responseType !== 'blob' && isCacheable(url)) {
+        const hit = await getCached(cacheKey(url, config.params))
+        if (hit) {
+          offlineSince.value = hit.savedAt
+          return { data: hit.data, status: 200, statusText: 'OK (guardado)', headers: {}, config, request: null }
+        }
+      }
+      return Promise.reject(error)
+    },
+  )
+}
+
+let prefetching = false
+
+/** Durante la descarga manual no se usa lo guardado: hay que traer datos nuevos. */
+export function setPrefetching(value: boolean) {
+  prefetching = value
+}
+
+/** El pedido falló por falta de conexión (no por una respuesta del servidor). */
+export function isOfflineError(error: unknown): boolean {
+  return isAxiosError(error) && !error.response
 }
 
 export type FieldErrors = Record<string, string[]>

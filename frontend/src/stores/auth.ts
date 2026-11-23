@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 
 import { api, getStatus, NO_SERVER } from '@/lib/api'
 import { getToken, setToken } from '@/lib/nativeSession'
+import { cacheKey, clearOfflineCache, putCached } from '@/lib/offlineCache'
 import { defaultDeviceName, devicePlatform, isNative } from '@/lib/platform'
 import type { AuthUser } from '@/types/auth'
 
@@ -34,7 +35,10 @@ export const useAuthStore = defineStore('auth', () => {
         user.value = null
       } else if (getStatus(error) === 401) {
         user.value = null
-        if (isNative) setToken(null)
+        if (isNative) {
+          setToken(null)
+          void clearOfflineCache()
+        }
       } else {
         throw error
       }
@@ -56,7 +60,10 @@ export const useAuthStore = defineStore('auth', () => {
       return 'two_factor'
     }
 
-    if (isNative) setToken(response.data.token)
+    if (isNative) {
+      setToken(response.data.token)
+      void putCached(cacheKey('/user'), { data: response.data.data })
+    }
     user.value = response.data.data
     checked.value = true
     return 'ok'
@@ -65,7 +72,10 @@ export const useAuthStore = defineStore('auth', () => {
   /** Segundo paso: código de la app o código de recuperación. */
   async function verifyTwoFactor(payload: { code?: string; recovery_code?: string }) {
     const { data } = await api.post('/login/two-factor', isNative ? { ...payload, challenge: challenge.value, ...device() } : payload)
-    if (isNative) setToken(data.token)
+    if (isNative) {
+      setToken(data.token)
+      void putCached(cacheKey('/user'), { data: data.data })
+    }
     challenge.value = null
     user.value = data.data
     checked.value = true
@@ -81,7 +91,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Olvida la sesión en el navegador (cierre voluntario o sesión vencida). */
   function clear() {
-    if (isNative) setToken(null)
+    if (isNative) {
+      setToken(null)
+      void clearOfflineCache()
+    }
     user.value = null
     checked.value = true
   }

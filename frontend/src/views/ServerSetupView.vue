@@ -7,6 +7,7 @@ import axios from 'axios'
 
 import FormField from '@/components/ui/FormField.vue'
 import { getServer, normalizeServerUrl, setServer, setToken } from '@/lib/nativeSession'
+import { clearOfflineCache } from '@/lib/offlineCache'
 
 const router = useRouter()
 const address = ref(getServer() ?? '')
@@ -30,7 +31,10 @@ async function save() {
     error.value = 'Esa dirección respondió, pero no parece ser el servidor de LM Studio.'
   } catch (e) {
     if (axios.isAxiosError(e) && e.response?.status === 401) {
-      if (getServer() !== url) setToken(null)
+      if (getServer() !== url) {
+        setToken(null)
+        await clearOfflineCache()
+      }
       setServer(url)
       await router.replace({ name: 'login' })
     } else {

@@ -10,9 +10,9 @@ App Linux ──────────┘
 ```
 
 Limitaciones que conviene saber:
-- La PC tiene que estar **encendida** y con Tailscale activo para que las apps funcionen (no hay edición sin conexión).
+- La PC tiene que estar **encendida** y con Tailscale activo para **crear o editar**. Sin conexión las apps solo **leen** lo guardado (ver «Uso sin conexión»).
 - iOS queda preparado (`@capacitor/ios`), pero compilarlo exige una Mac y una cuenta de Apple Developer.
-- En el celular se ocultan «Exportar CSV» e «Imprimir comprobante» (no están verificados en Android).
+- En el celular se ocultan «Exportar CSV» e «Imprimir»; en su lugar hay «Compartir PDF» en comprobantes y estados de cuenta (menú Compartir de Android).
 
 ## 1. Preparar el servidor en tu PC
 
@@ -74,3 +74,9 @@ npm run build:android             # APK de prueba (requiere Android SDK)
 
 ## Copias de seguridad
 Toda la información vive en la MySQL de tu PC: mantené los backups (`php artisan app:backup` / ver `DEPLOY.md`) en otro disco o nube.
+
+## Uso sin conexión (solo lectura)
+- Cada pantalla que abrís con conexión se guarda en el almacenamiento privado de la app. Sin conexión se muestra la última copia, con un aviso arriba.
+- **Cuenta → Datos sin conexión → Descargar ahora** guarda de una vez lo principal (usa datos móviles: mejor con Wi‑Fi).
+- Crear, editar y borrar **requieren conexión**: no se encolan, para evitar conflictos (cobros duplicados, comprobantes con el mismo número).
+- La copia no está cifrada (igual que el token) y se borra al cerrar sesión o cambiar de servidor. Si perdés el celular, cerrá la sesión de ese dispositivo desde **Cuenta → Dispositivos**; eso invalida el token, pero no borra la copia ya guardada en el teléfono (usá el bloqueo de pantalla/cifrado de Android).

@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import { isOfflineError } from '@/lib/api'
 import { getServer } from '@/lib/nativeSession'
 import { isNative } from '@/lib/platform'
 import { useAuthStore } from '@/stores/auth'
@@ -158,9 +159,11 @@ router.beforeEach(async (to) => {
   if (!auth.checked) {
     try {
       await auth.fetchUser()
-    } catch {
-      // Sin conexión con el backend: se trata como sin sesión.
-      auth.clear()
+    } catch (e) {
+      // App nativa sin conexión y sin copia del usuario: no se cierra la sesión (el token sigue
+      // siendo válido); simplemente no se puede entrar hasta tener conexión.
+      if (isNative && isOfflineError(e)) auth.checked = true
+      else auth.clear()
     }
   }
 

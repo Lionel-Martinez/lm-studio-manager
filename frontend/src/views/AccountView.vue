@@ -4,10 +4,12 @@ import Button from 'primevue/button'
 import Password from 'primevue/password'
 
 import DevicesPanel from '@/components/account/DevicesPanel.vue'
+import OfflinePanel from '@/components/account/OfflinePanel.vue'
 import TwoFactorPanel from '@/components/account/TwoFactorPanel.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SectionBlock from '@/components/ui/SectionBlock.vue'
 import { api, getValidationErrors, type FieldErrors } from '@/lib/api'
+import { isNative } from '@/lib/platform'
 import { useAuthStore } from '@/stores/auth'
 import type { ActivityEntry } from '@/types/auth'
 
@@ -94,6 +96,8 @@ onMounted(loadActivity)
 
     <TwoFactorPanel />
     </div>
+
+    <OfflinePanel v-if="isNative" />
 
     <DevicesPanel />
 
