@@ -83,7 +83,7 @@ class ReceiptListAndStatementTest extends TestCase
     public function test_estado_de_cuenta_agrupa_por_proyecto_y_calcula_totales(): void
     {
         $client = $this->client('Café Pepe');
-        $project = Project::create(['client_id' => $client->id, 'service_type' => 'web_app', 'name' => 'Menú digital', 'status' => 'in_progress', 'total_price' => 3000]);
+        $project = Project::create(['client_id' => $client->id, 'service_type' => 'web_app', 'name' => 'Menú digital', 'status' => 'in_progress', 'entry_date' => today()->toDateString(), 'total_price' => 3000]);
 
         $this->paid($client, ['project_id' => $project->id, 'concept' => 'Cuota 1/3', 'plan_item' => 'installment-1', 'amount' => 1000]);
         Payment::create(['client_id' => $client->id, 'project_id' => $project->id, 'concept' => 'Cuota 2/3', 'plan_item' => 'installment-2', 'amount' => 1000, 'due_date' => today()->addDays(10)]);
