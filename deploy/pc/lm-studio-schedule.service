@@ -4,8 +4,8 @@ Description=LM Studio - tareas programadas
 After=lm-studio-api.service
 
 [Service]
-User=TU_USUARIO
-WorkingDirectory=/home/TU_USUARIO/lm-studio-manager/backend
+User=lionel
+WorkingDirectory=/home/lionel/SYNC/projects/activos/lm-studio-manager/backend
 ExecStart=/usr/bin/php artisan schedule:work
 Restart=always
 RestartSec=5

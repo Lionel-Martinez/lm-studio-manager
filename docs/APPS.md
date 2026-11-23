@@ -10,7 +10,12 @@ App Linux ──────────┘
 ```
 
 Limitaciones que conviene saber:
+<<<<<<< HEAD
 - La PC tiene que estar **encendida** y con Tailscale activo para **crear o editar**. Sin conexión las apps solo **leen** lo guardado (ver «Uso sin conexión»).
+=======
+
+- La PC tiene que estar **encendida** y con Tailscale activo para que las apps funcionen (no hay edición sin conexión).
+>>>>>>> d106385 (.)
 - iOS queda preparado (`@capacitor/ios`), pero compilarlo exige una Mac y una cuenta de Apple Developer.
 - En el celular se ocultan «Exportar CSV» e «Imprimir»; en su lugar hay «Compartir PDF» en comprobantes y estados de cuenta (menú Compartir de Android).
 
@@ -37,11 +42,13 @@ Limitaciones que conviene saber:
 1. Instalá Tailscale en la PC, en el celular y (si querés) en otras computadoras; iniciá sesión con **la misma cuenta**.
 2. En la consola de Tailscale activá **MagicDNS** y **HTTPS Certificates**.
 3. En la PC:
+
    ```bash
    sudo tailscale up
    sudo tailscale serve --bg 8000
    tailscale serve status    # muestra la dirección https://TU-PC.TU-TAILNET.ts.net
    ```
+
    Esa dirección es la que escribís en las apps. Solo responde a dispositivos de tu red Tailscale (**no** uses `tailscale funnel`: publicaría el servidor en internet).
 
 ## 3. Compilar las apps (GitHub Actions)
@@ -50,11 +57,14 @@ Limitaciones que conviene saber:
 2. Al terminar, descargá los artefactos: `lm-studio-linux` (`.AppImage` y `.deb`) y `lm-studio-android` (`.apk`).
 
 ### Firma estable del APK (una sola vez)
+
 Sin firma propia, cada APK tiene otra firma y Android no permite actualizar encima. Generá la clave **una vez** y guardala en un lugar seguro (si la perdés no podés actualizar la app):
+
 ```bash
 keytool -genkeypair -v -keystore lmstudio.jks -alias lmstudio -keyalg RSA -keysize 2048 -validity 10000
 base64 -w0 lmstudio.jks    # copiar el resultado
 ```
+
 En GitHub → Settings → Secrets and variables → Actions, creá: `ANDROID_KEYSTORE_B64` (lo copiado), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`lmstudio`), `ANDROID_KEY_PASSWORD`. No subas el `.jks` al repositorio.
 
 ## 4. Instalar y conectar
@@ -73,6 +83,7 @@ npm run build:android             # APK de prueba (requiere Android SDK)
 ```
 
 ## Copias de seguridad
+
 Toda la información vive en la MySQL de tu PC: mantené los backups (`php artisan app:backup` / ver `DEPLOY.md`) en otro disco o nube.
 
 ## Uso sin conexión (solo lectura)
