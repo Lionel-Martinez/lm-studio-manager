@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Receipt;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,6 +16,68 @@ use Illuminate\Validation\ValidationException;
  */
 class ReceiptController extends Controller
 {
+    /**
+     * Listado de comprobantes emitidos (más nuevos primero), con filtros por cliente, proyecto,
+     * estado, fecha de cobro y texto (código, cliente o concepto).
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'client_id' => ['nullable', 'integer'],
+            'project_id' => ['nullable', 'integer'],
+            'status' => ['nullable', 'in:active,voided'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $receipts = Receipt::query()
+            ->with('payment:id,client_id,project_id,plan_item')
+            ->when($data['client_id'] ?? null, fn ($q, $id) => $q->whereHas('payment', fn ($p) => $p->where('client_id', $id)))
+            ->when($data['project_id'] ?? null, fn ($q, $id) => $q->whereHas('payment', fn ($p) => $p->where('project_id', $id)))
+            ->when(($data['status'] ?? null) === 'active', fn ($q) => $q->whereNull('voided_at'))
+            ->when(($data['status'] ?? null) === 'voided', fn ($q) => $q->whereNotNull('voided_at'))
+            ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('paid_at', '>=', $d))
+            ->when($data['to'] ?? null, fn ($q, $d) => $q->whereDate('paid_at', '<=', $d))
+            ->when($data['q'] ?? null, function ($q, $text) {
+                // Se escapan los comodines de LIKE para que el texto se busque literal.
+                $like = '%'.addcslashes($text, '%_\\').'%';
+                $number = ctype_digit(ltrim(strtoupper($text), 'C-')) ? (int) ltrim(strtoupper($text), 'C-') : null;
+
+                $q->where(fn ($w) => $w
+                    ->where('client_name', 'like', $like)
+                    ->orWhere('concept', 'like', $like)
+                    ->orWhere('project_name', 'like', $like)
+                    ->when($number, fn ($x) => $x->orWhere('number', $number)));
+            })
+            ->orderByDesc('number')
+            ->paginate(20);
+
+        return response()->json([
+            'data' => $receipts->getCollection()->map(fn (Receipt $r) => [
+                'id' => $r->id,
+                'code' => $r->code,
+                'payment_id' => $r->payment_id,
+                'client_id' => $r->payment?->client_id,
+                'project_id' => $r->payment?->project_id,
+                'client_name' => $r->client_name,
+                'concept' => $r->concept,
+                'project_name' => $r->project_name,
+                'is_installment' => $r->payment?->plan_item !== null,
+                'amount' => (float) $r->amount,
+                'paid_at' => $r->paid_at->toDateString(),
+                'method' => $r->method,
+                'issued_at' => $r->issued_at->toIso8601String(),
+                'voided_at' => $r->voided_at?->toIso8601String(),
+            ])->values(),
+            'meta' => [
+                'current_page' => $receipts->currentPage(),
+                'last_page' => $receipts->lastPage(),
+                'total' => $receipts->total(),
+            ],
+        ]);
+    }
+
     /**
      * Emite el comprobante de un pago cobrado. Si ya tiene uno vigente lo devuelve;
      * si el último fue anulado, emite uno nuevo con el número siguiente.

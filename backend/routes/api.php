@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ClientStatementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\GeoController;
@@ -35,6 +36,7 @@ $protected = function () {
         Route::get('account/devices', [AccountController::class, 'devices']);
         Route::delete('account/devices/{device}', [AccountController::class, 'revokeDevice'])->whereNumber('device');
 
+        Route::get('clients/{client}/statement', ClientStatementController::class)->whereNumber('client');
         Route::post('clients/{client}/deactivate', [ClientController::class, 'deactivate']);
         Route::post('clients/{client}/reactivate', [ClientController::class, 'reactivate']);
         Route::apiResource('clients', ClientController::class);
@@ -56,6 +58,7 @@ $protected = function () {
         Route::get('payments/summary', [PaymentController::class, 'summary']);
         Route::apiResource('notes', NoteController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::post('payments/{payment}/receipt', [ReceiptController::class, 'store']);
+        Route::get('receipts', [ReceiptController::class, 'index']);
         Route::get('receipts/{receipt}', [ReceiptController::class, 'show']);
         Route::post('receipts/{receipt}/void', [ReceiptController::class, 'void']);
         Route::apiResource('payments', PaymentController::class)->only(['index', 'store', 'update', 'destroy']);
