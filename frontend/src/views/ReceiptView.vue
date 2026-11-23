@@ -6,7 +6,9 @@ import Button from 'primevue/button'
 import { api } from '@/lib/api'
 import type { Receipt } from '@/types/payment'
 import { formatCurrency } from '@/utils/dates'
+import { receiptPdf } from '@/lib/pdf'
 import { isMobileApp } from '@/lib/platform'
+import { sharePdf } from '@/lib/sharePdf'
 
 const route = useRoute()
 const router = useRouter()
@@ -33,6 +35,24 @@ const issuedOn = computed(() => (receipt.value ? new Intl.DateTimeFormat('es-AR'
 
 const print = () => window.print()
 
+const sharing = ref(false)
+
+/** Celular: genera el PDF y abre «Compartir» (WhatsApp, correo, guardar...). */
+async function share() {
+  if (!receipt.value) return
+  sharing.value = true
+  error.value = ''
+  try {
+    const { filename, bytes } = receiptPdf(receipt.value)
+    await sharePdf(filename, bytes, `Comprobante ${receipt.value.code}`)
+  } catch (e) {
+    // Cerrar el menú de compartir sin elegir nada no es un error.
+    if (!/cancel/i.test(String((e as Error)?.message))) error.value = 'No se pudo preparar el PDF para compartir.'
+  } finally {
+    sharing.value = false
+  }
+}
+
 async function voidReceipt() {
   if (!receipt.value) return
   voiding.value = true
@@ -51,7 +71,7 @@ async function voidReceipt() {
 <template>
   <main class="min-h-screen bg-app-bg px-5 py-8 text-app-text print:bg-white print:p-0">
     <div class="mx-auto mb-6 flex max-w-2xl flex-wrap items-center justify-between gap-3 print:hidden">
-      <button type="button" class="cursor-pointer text-sm underline underline-offset-4 hover:text-app-accent" @click="router.push({ name: 'pagos' })">← Volver a pagos</button>
+      <button type="button" class="cursor-pointer text-sm underline underline-offset-4 hover:text-app-accent" @click="router.back()">← Volver</button>
 
       <div v-if="receipt" class="flex items-center gap-2">
         <template v-if="!receipt.voided_at">
@@ -63,6 +83,7 @@ async function voidReceipt() {
           </template>
         </template>
         <Button v-if="!isMobileApp" label="Imprimir o guardar PDF" size="small" @click="print" />
+        <Button v-else label="Compartir PDF" size="small" :loading="sharing" @click="share" />
       </div>
     </div>
 

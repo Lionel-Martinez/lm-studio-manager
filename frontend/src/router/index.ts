@@ -29,6 +29,13 @@ const router = createRouter({
       meta: { requiresAuth: true, title: 'Comprobante' },
     },
     {
+      // Fuera del layout, igual que el comprobante: página limpia para imprimir o compartir.
+      path: '/clientes/:id(\\d+)/estado-de-cuenta',
+      name: 'estado-de-cuenta',
+      component: () => import('@/views/StatementView.vue'),
+      meta: { requiresAuth: true, title: 'Estado de cuenta' },
+    },
+    {
       path: '/',
       component: AppLayout,
       meta: { requiresAuth: true },
@@ -76,6 +83,15 @@ const router = createRouter({
           meta: {
             title: 'Pagos',
             description: 'Controlá ingresos, cuotas y vencimientos.',
+          },
+        },
+        {
+          path: 'comprobantes',
+          name: 'comprobantes',
+          component: () => import('@/views/ReceiptsView.vue'),
+          meta: {
+            title: 'Comprobantes',
+            description: 'Comprobantes de pago y de cuotas emitidos.',
           },
         },
         {

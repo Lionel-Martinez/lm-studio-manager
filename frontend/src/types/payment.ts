@@ -58,3 +58,56 @@ export interface PaymentSummary {
   overdue_count: number
   collected_this_month: number
 }
+
+/** Fila del listado de comprobantes. */
+export interface ReceiptListItem {
+  id: number
+  code: string
+  payment_id: number
+  client_id: number | null
+  project_id: number | null
+  client_name: string
+  concept: string
+  project_name: string | null
+  is_installment: boolean
+  amount: number
+  paid_at: string
+  method: string | null
+  issued_at: string
+  voided_at: string | null
+}
+
+export interface StatementPayment {
+  id: number
+  concept: string
+  is_installment: boolean
+  amount: number
+  due_date: string
+  paid_at: string | null
+  status: PaymentStatus
+  method: string | null
+  receipt_id: number | null
+  receipt_code: string | null
+}
+
+export interface StatementTotals {
+  paid: number
+  pending: number
+  overdue: number
+  total: number
+}
+
+/** Estado de cuenta de un cliente (informativo, sin validez fiscal). */
+export interface Statement {
+  client: { id: number; name: string; tax_id: string | null }
+  generated_at: string
+  projects: {
+    project_id: number | null
+    project_name: string
+    total_price: number | null
+    payments: StatementPayment[]
+    totals: StatementTotals
+  }[]
+  totals: StatementTotals
+  business: { name: string; tax_id: string | null; address: string | null; contact: string | null }
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
+import { useRouter } from 'vue-router'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -16,6 +17,7 @@ import { formatCurrency, formatShortDate } from '@/utils/dates'
 
 const store = useClientsStore()
 const csv = useCsvDownload()
+const router = useRouter()
 
 onMounted(() => store.fetchClients(1))
 
@@ -222,6 +224,7 @@ const formatDate = (value: string | null) => (value ? formatShortDate(value) : '
               <button type="button" class="mr-3 cursor-pointer underline underline-offset-4 hover:text-app-accent" :aria-expanded="expanded.has(client.id)" @click="toggleProjects(client.id)">
                 Proyectos ({{ client.projects.length }})
               </button>
+              <button type="button" class="mr-3 cursor-pointer underline underline-offset-4 hover:text-app-accent" :aria-label="`Estado de cuenta de ${client.display_name}`" @click="router.push({ name: 'estado-de-cuenta', params: { id: client.id } })">Estado de cuenta</button>
               <button type="button" class="cursor-pointer underline underline-offset-4 hover:text-app-accent" :aria-label="`Editar ${client.display_name}`" @click="store.openDialog(client)">Editar</button>
               <button v-if="client.commercial_status !== 'inactive'" type="button" class="ml-3 cursor-pointer underline underline-offset-4 hover:text-app-accent" :aria-label="`Desactivar ${client.display_name}`" @click="askDeactivate(client)">Desactivar</button>
               <button v-else type="button" class="ml-3 cursor-pointer underline underline-offset-4 hover:text-app-accent" :aria-label="`Reactivar ${client.display_name}`" @click="reactivate(client)">Reactivar</button>
