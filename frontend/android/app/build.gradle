@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+// Cada compilación de GitHub sube el número: Android solo deja actualizar a un versionCode mayor.
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
 android {
     namespace = "ar.lmstudio.manager"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +10,7 @@ android {
         applicationId "ar.lmstudio.manager"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Cada compilación de GitHub sube el número: Android solo deja actualizar sobre una versión menor.
-        versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+        versionCode runNumber
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
