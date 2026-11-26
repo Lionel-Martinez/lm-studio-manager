@@ -98,7 +98,10 @@ class ReceiptListAndStatementTest extends TestCase
             ->assertJsonPath('data.projects.0.totals.paid', 1000)
             ->assertJsonPath('data.projects.0.totals.pending', 1000)
             ->assertJsonPath('data.projects.0.totals.overdue', 1000)
-            ->assertJsonPath('data.projects.0.payments.0.receipt_code', 'C-000001')
+            // Orden por vencimiento: la cuota vencida (hace 5 días), la cobrada (hoy) y la futura.
+            ->assertJsonPath('data.projects.0.payments.0.receipt_code', null)
+            ->assertJsonPath('data.projects.0.payments.1.receipt_code', 'C-000001')
+            ->assertJsonPath('data.projects.0.payments.2.status', 'pending')
             ->assertJsonPath('data.projects.1.project_name', 'Pagos sin proyecto')
             ->assertJsonPath('data.totals.total', 3500)
             ->assertJsonPath('data.business.name', 'LM Studio');
