@@ -238,7 +238,7 @@ const formatDate = (value: string | null) => (value ? formatShortDate(value) : '
                 <li v-for="project in client.projects" :key="project.id" class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
                   <span>
                     <span class="font-medium">{{ project.name || project.service_type_label }}</span>
-                    <span class="ml-2 text-xs text-app-muted">{{ project.service_type_label }} · {{ project.status_label }}</span>
+                    <span class="ml-2 text-xs text-app-muted">{{ project.service_type_label }} · {{ project.status_label }}<template v-if="project.order_code"> · {{ project.order_code }}</template></span>
                     <span class="tabular ml-2 text-xs text-app-muted">
                       {{ formatDate(project.entry_date) }} → {{ formatDate(project.estimated_start_date) }} → {{ formatDate(project.due_date) }}
                     </span>

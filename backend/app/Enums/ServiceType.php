@@ -8,6 +8,7 @@ enum ServiceType: string
     case WebApp = 'web_app';
     case DigitalMenu = 'digital_menu';
     case StaticSite = 'static_site';
+    case Composition = 'composition';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum ServiceType: string
             self::WebApp => 'Aplicación web',
             self::DigitalMenu => 'Menú digital',
             self::StaticSite => 'Página web estática',
+            self::Composition => 'Composición',
         };
     }
 }

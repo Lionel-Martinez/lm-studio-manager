@@ -1,12 +1,25 @@
 import type { ProjectStatus } from '@/types/dashboard'
 
-export type ServiceType = 'mobile_app' | 'web_app' | 'digital_menu' | 'static_site'
+export type ServiceType = 'mobile_app' | 'web_app' | 'digital_menu' | 'static_site' | 'composition'
+export type CompositionKind = 'commission' | 'catalog'
+export type RightsMode = 'assignment' | 'license'
+
+export const compositionKindLabels: Record<CompositionKind, string> = {
+  commission: 'Por encargo',
+  catalog: 'Venta de catálogo',
+}
+
+export const rightsModeLabels: Record<RightsMode, string> = {
+  assignment: 'Cesión',
+  license: 'Licencia',
+}
 
 export const serviceTypeLabels: Record<ServiceType, string> = {
   mobile_app: 'Aplicación móvil',
   web_app: 'Aplicación web',
   digital_menu: 'Menú digital',
   static_site: 'Página web estática',
+  composition: 'Composición',
 }
 
 export interface ClientProject {
@@ -32,6 +45,13 @@ export interface ClientProject {
   free_months: number
   trial_value: number
   trial_unit: TrialUnit | null
+  /** Código para enlazar la nota de la canción en Obsidian (solo composición). */
+  order_code: string | null
+  composition_kind: CompositionKind | null
+  composition_kind_label: string | null
+  song_title: string | null
+  rights_mode: RightsMode | null
+  rights_mode_label: string | null
 }
 
 export type PaymentMode = 'single' | 'split' | 'installments'
@@ -122,6 +142,9 @@ export interface NewProjectPayload {
   estimated_start_date?: string
   due_date?: string
   delay_reason?: string
+  composition_kind?: CompositionKind | null
+  song_title?: string | null
+  rights_mode?: RightsMode | null
 }
 
 /** Datos propios del cliente (sirven para crear y para editar). */

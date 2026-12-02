@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\CompositionKind;
 use App\Enums\ProjectStatus;
+use App\Enums\RightsMode;
 use App\Enums\ServiceType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -30,6 +32,9 @@ class StoreProjectRequest extends FormRequest
             'estimated_start_date' => ['nullable', 'date'],
             'due_date' => $dueDateRules,
             'delay_reason' => ['nullable', 'string', 'max:255'],
+            'composition_kind' => ['nullable', 'required_if:service_type,composition', Rule::enum(CompositionKind::class)],
+            'song_title' => ['nullable', 'string', 'max:150'],
+            'rights_mode' => ['nullable', Rule::enum(RightsMode::class)],
         ];
     }
 
@@ -43,6 +48,9 @@ class StoreProjectRequest extends FormRequest
             'estimated_start_date' => 'inicio estimado',
             'due_date' => 'entrega estimada',
             'delay_reason' => 'motivo de la demora',
+            'composition_kind' => 'tipo de composición',
+            'song_title' => 'título de la canción',
+            'rights_mode' => 'cesión o licencia',
         ];
     }
 

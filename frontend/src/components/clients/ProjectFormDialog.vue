@@ -9,13 +9,15 @@ import Select from 'primevue/select'
 import FormField from '@/components/ui/FormField.vue'
 import { getValidationErrors, type FieldErrors } from '@/lib/api'
 import { useClientsStore } from '@/stores/clients'
-import { serviceTypeLabels, type NewProjectPayload, type ServiceType } from '@/types/client'
+import { compositionKindLabels, rightsModeLabels, serviceTypeLabels, type CompositionKind, type NewProjectPayload, type RightsMode, type ServiceType } from '@/types/client'
 import { projectStatusLabels, type ProjectStatus } from '@/types/dashboard'
 import { parseISODate, toISODate } from '@/utils/dates'
 
 const store = useClientsStore()
 
 const serviceOptions = (Object.keys(serviceTypeLabels) as ServiceType[]).map((value) => ({ value, label: serviceTypeLabels[value] }))
+const kindOptions = (Object.keys(compositionKindLabels) as CompositionKind[]).map((value) => ({ value, label: compositionKindLabels[value] }))
+const rightsOptions = (Object.keys(rightsModeLabels) as RightsMode[]).map((value) => ({ value, label: rightsModeLabels[value] }))
 const statusOptions = (Object.keys(projectStatusLabels) as ProjectStatus[]).map((value) => ({ value, label: projectStatusLabels[value] }))
 
 function emptyForm() {
@@ -27,6 +29,9 @@ function emptyForm() {
     estimated_start_date: null as Date | null,
     due_date: null as Date | null,
     delay_reason: '',
+    composition_kind: null as CompositionKind | null,
+    song_title: '',
+    rights_mode: null as RightsMode | null,
   }
 }
 
@@ -42,6 +47,7 @@ const visible = computed({
     if (!value) store.closeProjectDialog()
   },
 })
+const isComposition = computed(() => form.service_type === 'composition')
 const isEditing = computed(() => dialog.value?.project != null)
 
 watch(dialog, (current) => {
@@ -60,6 +66,9 @@ watch(dialog, (current) => {
       estimated_start_date: p.estimated_start_date ? parseISODate(p.estimated_start_date) : null,
       due_date: p.due_date ? parseISODate(p.due_date) : null,
       delay_reason: p.delay_reason ?? '',
+      composition_kind: p.composition_kind,
+      song_title: p.song_title ?? '',
+      rights_mode: p.rights_mode,
     })
   }
 })
@@ -85,6 +94,9 @@ async function submit() {
     estimated_start_date: iso(form.estimated_start_date),
     due_date: iso(form.due_date),
     delay_reason: form.delay_reason.trim() || null,
+    composition_kind: isComposition.value ? form.composition_kind : null,
+    song_title: isComposition.value ? form.song_title.trim() || null : null,
+    rights_mode: isComposition.value ? form.rights_mode : null,
   } as unknown as NewProjectPayload
 
   saving.value = true
@@ -123,6 +135,27 @@ async function submit() {
         <FormField label="Estado" for="pf-status" :error="firstError('status')">
           <Select v-model="form.status" input-id="pf-status" :options="statusOptions" option-label="label" option-value="value" fluid />
         </FormField>
+
+        <template v-if="isComposition">
+          <FormField label="Tipo de composición" for="pf-kind" :error="firstError('composition_kind')" required>
+            <Select v-model="form.composition_kind" input-id="pf-kind" :options="kindOptions" option-label="label" option-value="value" placeholder="Por encargo o catálogo" fluid :invalid="!!firstError('composition_kind')" />
+          </FormField>
+
+          <FormField label="Cesión o licencia" for="pf-rights" :error="firstError('rights_mode')">
+            <Select v-model="form.rights_mode" input-id="pf-rights" :options="rightsOptions" option-label="label" option-value="value" placeholder="Sin definir" show-clear fluid />
+          </FormField>
+
+          <div class="sm:col-span-2">
+            <FormField label="Título de la canción" for="pf-song" :error="firstError('song_title')">
+              <InputText id="pf-song" v-model="form.song_title" fluid />
+            </FormField>
+          </div>
+
+          <p v-if="dialog?.project?.order_code" class="text-sm text-app-muted sm:col-span-2">
+            Código de encargo para Obsidian (<code>id_encargo</code>): <span class="font-semibold text-app-text">{{ dialog.project.order_code }}</span>
+          </p>
+          <p v-else class="text-sm text-app-muted sm:col-span-2">Al guardar se genera el código de encargo para enlazar la nota de la canción en Obsidian.</p>
+        </template>
 
         <div class="sm:col-span-2">
           <FormField label="Nombre del proyecto" for="pf-name" :error="firstError('name')">

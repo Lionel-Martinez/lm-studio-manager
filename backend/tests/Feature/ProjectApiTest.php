@@ -83,6 +83,34 @@ class ProjectApiTest extends TestCase
         $this->assertSoftDeleted('projects', ['id' => $project->id]);
     }
 
+    public function test_composicion_exige_tipo_y_devuelve_codigo_de_encargo(): void
+    {
+        $client = $this->client();
+
+        $this->postJson("/api/clients/{$client->id}/projects", ['service_type' => 'composition'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['composition_kind']);
+
+        $response = $this->postJson("/api/clients/{$client->id}/projects", [
+            'service_type' => 'composition',
+            'composition_kind' => 'commission',
+            'song_title' => 'Canción para Ana',
+            'rights_mode' => 'assignment',
+        ])->assertCreated()
+            ->assertJsonPath('data.song_title', 'Canción para Ana')
+            ->assertJsonPath('data.rights_mode_label', 'Cesión');
+
+        $id = $response->json('data.id');
+        $response->assertJsonPath('data.order_code', 'ENC-'.str_pad((string) $id, 4, '0', STR_PAD_LEFT));
+    }
+
+    public function test_los_otros_servicios_no_tienen_codigo_de_encargo(): void
+    {
+        $client = $this->client();
+
+        $this->postJson("/api/clients/{$client->id}/projects", ['service_type' => 'web_app'])
+            ->assertCreated()->assertJsonPath('data.order_code', null);
+    }
+
     public function test_exige_sesion(): void
     {
         $this->app['auth']->forgetGuards();

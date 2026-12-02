@@ -33,6 +33,12 @@ class ProjectResource extends JsonResource
             'free_months' => (int) $this->free_months,
             'trial_value' => (int) $this->trial_value,
             'trial_unit' => $this->trial_unit?->value,
+            'order_code' => $this->service_type === \App\Enums\ServiceType::Composition ? $this->orderCode() : null,
+            'composition_kind' => $this->composition_kind?->value,
+            'composition_kind_label' => $this->composition_kind?->label(),
+            'song_title' => $this->song_title,
+            'rights_mode' => $this->rights_mode?->value,
+            'rights_mode_label' => $this->rights_mode?->label(),
         ];
     }
 }

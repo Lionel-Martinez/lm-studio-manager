@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\CompositionKind;
 use App\Enums\PaymentMode;
 use App\Enums\ProjectStatus;
+use App\Enums\RightsMode;
 use App\Enums\ServiceType;
 use App\Enums\TrialUnit;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +36,9 @@ class Project extends Model
         'free_months',
         'trial_value',
         'trial_unit',
+        'composition_kind',
+        'song_title',
+        'rights_mode',
     ];
 
     protected function casts(): array
@@ -49,7 +54,18 @@ class Project extends Model
             'payment_mode' => PaymentMode::class,
             'trial_unit' => TrialUnit::class,
             'plan_start_date' => 'date',
+            'composition_kind' => CompositionKind::class,
+            'rights_mode' => RightsMode::class,
         ];
+    }
+
+    /**
+     * Código con el que se enlaza el encargo desde las notas de canciones de Obsidian
+     * (propiedad `id_encargo`). Se deriva del id, no se guarda.
+     */
+    public function orderCode(): string
+    {
+        return 'ENC-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
     }
 
     public function client(): BelongsTo
