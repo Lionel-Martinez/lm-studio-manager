@@ -20,6 +20,7 @@ export const helpSections: HelpSection[] = [
       '- Servicios, Reportes y Geografía: miradas de análisis sobre los mismos datos.',
       '- Pagos: todos los cobros, con sus comprobantes.',
       '- Comprobantes: el listado de todos los comprobantes emitidos (de pagos y de cuotas), con búsqueda y filtros.',
+      '- Lista de precios: tus servicios con precio. Se carga a mano o de golpe desde un Excel (.xlsx o .csv); ahí mismo también se importan proyectos y pagos.',
       '- Notas: apuntes y plantillas en Markdown.',
       '- Cuenta: tu contraseña, la verificación en dos pasos y el registro de actividad.',
       'Todo lo que cargues en un lugar aparece solo en los demás: no hay que anotar nada dos veces.',
@@ -74,7 +75,7 @@ export const helpSections: HelpSection[] = [
     body: [
       'Cada pago tiene concepto, importe, vencimiento y, cuando se cobra, fecha y medio de pago. El estado se calcula solo: Pendiente (todavía no vence), Vencido (venció y no se cobró) y Cobrado.',
       'Para registrar un cobro usá «Marcar cobrado». El encabezado de Pagos resume lo que hay por cobrar, lo vencido y lo cobrado este mes.',
-      'Comprobante: de un pago cobrado podés emitir un comprobante interno, numerado en forma correlativa (C-000001, C-000002…). No es una factura y no tiene validez fiscal. Se puede imprimir o guardar como PDF desde el navegador; en el celular, el botón «Compartir PDF» lo manda por WhatsApp, correo o lo guarda en el teléfono.',
+      'Comprobante: de un pago cobrado podés emitir un comprobante interno, numerado en forma correlativa (C-000001, C-000002…). No es una factura y no tiene validez fiscal. Tiene formato de ticket: uno para las cuotas (con «Cuota N de M» y vencimiento) y otro para los pagos de proyectos puestos en producción. Se puede imprimir o guardar como PDF desde el navegador; en el celular, el botón «Compartir PDF» lo manda por WhatsApp, correo o lo guarda en el teléfono.',
       'Cada cuota de un plan de pago es un pago más, así que tiene su propio comprobante: se emite al marcar la cuota como cobrada. En Comprobantes los encontrás todos, filtrando por cliente, fecha o estado (vigentes y anulados).',
       'Estado de cuenta: desde Clientes (botón «Estado de cuenta») o desde Comprobantes. Es una hoja por cliente con cada proyecto, sus cuotas (cobradas, pendientes y vencidas), el número de comprobante de cada una y los totales. Sirve para entregarle al cliente; es informativo, sin validez fiscal.',
       'El comprobante guarda una copia de los datos del momento en que se emitió. Con un comprobante vigente no se puede cambiar el importe, el concepto, la fecha ni el medio de pago, ni eliminar el pago. Si te equivocaste, anulá el comprobante y emití uno nuevo: el anulado queda en el historial y su número no se reutiliza.',

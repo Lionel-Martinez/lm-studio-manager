@@ -13,6 +13,7 @@ const navigation = [
   { name: 'Servicios', path: '/servicios' },
   { name: 'Pagos', path: '/pagos' },
   { name: 'Comprobantes', path: '/comprobantes' },
+  { name: 'Lista de precios', path: '/precios' },
   { name: 'Reportes', path: '/reportes' },
   { name: 'Notas', path: '/notas' },
   { name: 'Geografía', path: '/geografia' },

@@ -87,6 +87,15 @@ const router = createRouter({
           },
         },
         {
+          path: 'precios',
+          name: 'precios',
+          component: () => import('@/views/PriceListView.vue'),
+          meta: {
+            title: 'Lista de precios',
+            description: 'Tus servicios con precio; importá precios, proyectos y pagos desde Excel.',
+          },
+        },
+        {
           path: 'comprobantes',
           name: 'comprobantes',
           component: () => import('@/views/ReceiptsView.vue'),
