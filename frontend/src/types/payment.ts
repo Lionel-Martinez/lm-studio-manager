@@ -28,6 +28,13 @@ export interface Payment {
 export interface Receipt {
   id: number
   code: string
+  /** `installment`: cuota de un plan (N de M). `production`: pago de un proyecto puesto en producción. */
+  kind: 'installment' | 'production'
+  installment_number: number | null
+  installment_total: number | null
+  installment_type: 'installment' | 'monthly' | null
+  due_date: string | null
+  project_total: number | null
   client_name: string
   client_tax_id: string | null
   concept: string

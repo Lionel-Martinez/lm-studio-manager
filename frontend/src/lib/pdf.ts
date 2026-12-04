@@ -51,57 +51,133 @@ function wrap(doc: jsPDF, text: string, width: number): string[] {
   return doc.splitTextToSize(text, width) as string[]
 }
 
+/** Comprobante en formato ticket: tarjeta angosta con muescas y línea de puntos; cuota o puesta en producción. */
 export function receiptPdf(receipt: Receipt): { filename: string; bytes: ArrayBuffer } {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  const headEnd = businessHeader(doc, receipt.business, 24)
+  const isInstallment = receipt.kind === 'installment'
 
-  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...MUTED)
-  doc.text('COMPROBANTE DE PAGO', RIGHT, 22, { align: 'right' })
-  doc.setFont('helvetica', 'bold').setFontSize(18).setTextColor(...INK)
-  doc.text(receipt.code, RIGHT, 30, { align: 'right' })
-  doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(...MUTED)
-  doc.text(`Emitido el ${dateLong(receipt.issued_at)}`, RIGHT, 35, { align: 'right' })
+  const W = 120
+  const X = (PAGE_W - W) / 2
+  const PAD = 9
+  const L = X + PAD
+  const R = X + W - PAD
+  const TOP = 24
+  const inner = R - L
 
-  const top = Math.max(headEnd, 35) + 6
-  rule(doc, top, 0.8)
+  const label = (text: string, x: number, y: number) => doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...MUTED).text(text, x, y)
+  const value = (text: string, x: number, y: number, bold = false, size = 10.5) =>
+    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size).setTextColor(...INK).text(text, x, y)
 
-  let y = top + 12
-  const label = (text: string, x: number, yy: number) => doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...MUTED).text(text, x, yy)
-  const value = (text: string, x: number, yy: number, bold = false) =>
-    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(11).setTextColor(...INK).text(text, x, yy)
-
-  label('Recibimos de', MARGIN, y)
-  value(receipt.client_name, MARGIN, y + 6, true)
-  if (receipt.client_tax_id) label(`CUIT/DNI ${receipt.client_tax_id}`, MARGIN, y + 11)
-
-  label('Fecha de pago', 115, y)
-  value(dateLong(receipt.paid_at), 115, y + 6)
-  if (receipt.method) label(`Medio: ${receipt.method}`, 115, y + 11)
-
-  y += 24
-  label('Concepto', MARGIN, y)
-  const concept = wrap(doc, receipt.concept, RIGHT - MARGIN)
-  doc.setFont('helvetica', 'normal').setFontSize(11).setTextColor(...INK).text(concept, MARGIN, y + 6)
-  y += 6 + concept.length * 5
-  if (receipt.project_name) {
-    label(`Proyecto: ${receipt.project_name}`, MARGIN, y + 1)
-    y += 6
+  // --- Mitad superior ---
+  let y = TOP + 11
+  doc.setFont('helvetica', 'bold').setFontSize(14).setTextColor(...INK).text(receipt.business.name, L, y)
+  const meta = [receipt.business.tax_id ? `CUIT ${receipt.business.tax_id}` : '', receipt.business.address ?? '', receipt.business.contact ?? ''].filter(Boolean)
+  doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...MUTED)
+  for (const line of meta) {
+    y += 4
+    doc.text(line, L, y)
   }
 
-  y += 8
-  rule(doc, y, 0.8)
-  doc.setFont('helvetica', 'normal').setFontSize(11).setTextColor(...INK).text('Importe recibido', MARGIN, y + 11)
-  doc.setFont('helvetica', 'bold').setFontSize(22).text(money(receipt.amount), RIGHT, y + 12, { align: 'right' })
-  rule(doc, y + 18, 0.8)
+  const tag = isInstallment ? 'CUOTA' : 'PRODUCCION'
+  doc.setFont('helvetica', 'bold').setFontSize(7).setDrawColor(...RULE).setLineWidth(0.3)
+  const tagW = doc.getTextWidth(tag) + 5
+  doc.rect(R - tagW, TOP + 6, tagW, 6)
+  doc.setTextColor(...INK).text(tag, R - tagW / 2, TOP + 10.2, { align: 'center' })
 
-  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...MUTED)
-  doc.text('Comprobante interno de pago. No es una factura ni tiene validez fiscal.', MARGIN, y + 28)
+  y += 11
+  label(isInstallment ? 'COMPROBANTE DE CUOTA' : 'COMPROBANTE DE PAGO - PUESTA EN PRODUCCION', L, y)
+  y += 8
+  if (isInstallment) {
+    const head = `Cuota ${receipt.installment_number ?? ''}${receipt.installment_total ? ` de ${receipt.installment_total}` : ''}`
+    doc.setFont('helvetica', 'bold').setFontSize(20).setTextColor(...INK).text(head, L, y)
+    y += 4
+  } else {
+    const lines = wrap(doc.setFont('helvetica', 'bold').setFontSize(15), receipt.project_name ?? receipt.concept, inner)
+    doc.setTextColor(...INK).text(lines, L, y)
+    y += (lines.length - 1) * 6.5 + 4
+  }
+
+  y += 5
+  label('Cliente', L, y)
+  value(receipt.client_name, L, y + 5, true)
+  y += 5
+  if (receipt.client_tax_id) {
+    label(`CUIT/DNI ${receipt.client_tax_id}`, L, y + 4)
+    y += 4
+  }
+
+  y += 9
+  if (isInstallment && receipt.project_name) {
+    label('Proyecto', L, y)
+    const pl = wrap(doc.setFont('helvetica', 'normal').setFontSize(10.5), receipt.project_name, inner)
+    value(pl.join(' '), L, y + 5)
+    y += 5 + (pl.length - 1) * 4.5 + 8
+  } else if (!isInstallment) {
+    label('Concepto', L, y)
+    const cl = wrap(doc.setFont('helvetica', 'normal').setFontSize(10.5), receipt.concept, inner)
+    doc.setTextColor(...INK).text(cl, L, y + 5)
+    y += 5 + (cl.length - 1) * 4.5 + 8
+  }
+
+  const col2 = L + inner / 2
+  label('Fecha de pago', L, y)
+  value(dateShort(receipt.paid_at), L, y + 5)
+  if (isInstallment && receipt.due_date) {
+    label('Vencimiento', col2, y)
+    value(dateShort(receipt.due_date), col2, y + 5)
+  } else if (receipt.method) {
+    label('Medio', col2, y)
+    value(receipt.method, col2, y + 5)
+  }
+  y += 5
+  if (isInstallment && receipt.method) {
+    y += 8
+    label('Medio', L, y)
+    value(receipt.method, L, y + 5)
+    y += 5
+  }
+
+  const cutY = y + 10
+
+  // --- Mitad inferior ---
+  let by = cutY + 11
+  label('IMPORTE RECIBIDO', L, by)
+  doc.setFont('helvetica', 'bold').setFontSize(18).setTextColor(...INK).text(money(receipt.amount), R, by + 1, { align: 'right' })
+  by += 6
+  if (receipt.project_total) {
+    doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...MUTED).text(`Precio del proyecto: ${money(receipt.project_total)}`, R, by, { align: 'right' })
+    by += 2
+  }
+  by += 9
+  doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...INK).text(receipt.code, L, by)
+  doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...MUTED)
+  doc.text(`Emitido el ${dateLong(receipt.issued_at)}`, L, by + 4.5)
+  doc.text('Comprobante interno. No es factura', R, by, { align: 'right' })
+  doc.text('ni tiene validez fiscal.', R, by + 4, { align: 'right' })
+  by += 4.5
+  if (receipt.voided_at) {
+    by += 6
+    doc.setTextColor(...DANGER).setFont('helvetica', 'bold').setFontSize(8.5)
+    doc.text(`Comprobante anulado el ${dateLong(receipt.voided_at)}.`, L, by)
+  }
+  const bottom = by + 8
+
+  // --- Contorno del ticket y muescas ---
+  const r = 4.5
+  doc.setDrawColor(190, 183, 172).setLineWidth(0.4).roundedRect(X, TOP, W, bottom - TOP, 2, 2, 'S')
+  doc.setFillColor(255, 255, 255).setDrawColor(190, 183, 172)
+  for (const cx of [X, X + W]) doc.circle(cx, cutY, r, 'FD')
+  // Tapa la mitad del círculo que quedó fuera del ticket para que la muesca se vea como un corte.
+  doc.setFillColor(255, 255, 255).setDrawColor(255, 255, 255)
+  doc.rect(X - r - 0.6, cutY - r - 0.6, r + 0.6, 2 * r + 1.2, 'F')
+  doc.rect(X + W, cutY - r - 0.6, r + 0.6, 2 * r + 1.2, 'F')
+  doc.setDrawColor(190, 183, 172).setLineWidth(0.4).setLineDashPattern([1.2, 1.2], 0)
+  doc.line(X + r + 1, cutY, X + W - r - 1, cutY)
+  doc.setLineDashPattern([], 0)
 
   if (receipt.voided_at) {
-    doc.setTextColor(...DANGER).setFont('helvetica', 'bold').setFontSize(9)
-    doc.text(`Comprobante anulado el ${dateLong(receipt.voided_at)}.`, MARGIN, y + 34)
-    doc.setFontSize(70).setTextColor(235, 200, 200)
-    doc.text('ANULADO', PAGE_W / 2, 150, { align: 'center', angle: 25 })
+    doc.setFontSize(54).setFont('helvetica', 'bold').setTextColor(235, 200, 200)
+    doc.text('ANULADO', PAGE_W / 2, (TOP + bottom) / 2 + 10, { align: 'center', angle: 25 })
   }
 
   return { filename: `comprobante-${receipt.code}.pdf`, bytes: doc.output('arraybuffer') }

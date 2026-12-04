@@ -134,7 +134,23 @@ class ReceiptController extends Controller
 
     public function show(Receipt $receipt, int $status = 200): JsonResponse
     {
+        $receipt->loadMissing('payment.project');
+        $payment = $receipt->payment;
+        $item = (string) ($payment?->plan_item ?? '');
+        $isInstallment = (bool) preg_match('/^(installment|monthly)-(\d+)$/', $item, $m);
+        $project = $payment?->project;
+        $total = null;
+        if ($isInstallment) {
+            $total = (int) ($m[1] === 'installment' ? $project?->installments_count : $project?->monthly_months) ?: null;
+        }
+
         return response()->json(['data' => [
+            'kind' => $isInstallment ? 'installment' : 'production',
+            'installment_number' => $isInstallment ? (int) $m[2] : null,
+            'installment_total' => $total,
+            'installment_type' => $isInstallment ? ($m[1] === 'monthly' ? 'monthly' : 'installment') : null,
+            'due_date' => $payment?->due_date?->toDateString(),
+            'project_total' => $project?->total_price !== null ? (float) $project->total_price : null,
             'id' => $receipt->id,
             'code' => $receipt->code,
             'client_name' => $receipt->client_name,
