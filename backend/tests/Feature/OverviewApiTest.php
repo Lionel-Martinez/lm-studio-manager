@@ -33,7 +33,7 @@ class OverviewApiTest extends TestCase
         Payment::create(['client_id' => $ana->id, 'project_id' => $menu->id, 'concept' => 'Seña', 'amount' => 3000, 'due_date' => '2026-01-10', 'paid_at' => '2026-01-10']);
         Payment::create(['client_id' => $ana->id, 'project_id' => $menu->id, 'concept' => 'Saldo', 'amount' => 700, 'due_date' => '2026-03-10']);
 
-        $response = $this->getJson('/api/services')->assertOk()->assertJsonCount(4, 'data');
+        $response = $this->getJson('/api/services')->assertOk()->assertJsonCount(count(\App\Enums\ServiceType::cases()), 'data');
 
         $menuRow = collect($response->json('data'))->firstWhere('type', 'digital_menu');
         $this->assertSame(3, $menuRow['projects']);
